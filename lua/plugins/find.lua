@@ -13,6 +13,32 @@ return {
             -- same as Telescope's default <Tab>
             local mark = actions.toggle_selection + actions.move_selection_worse
 
+            -- When the search was started from the file explorer (Neo-tree),
+            -- open the file in the window next to it instead (the one used last,
+            -- else the first other one). Opened in the explorer's window, the
+            -- file would only be moved over by Neo-tree afterwards, too late
+            -- for open_in_place to close the tab it replaced.
+            local function selection_window()
+                if vim.bo.filetype ~= "neo-tree" then
+                    return 0
+                end
+                local function usable(win)
+                    return win ~= 0
+                        and vim.api.nvim_win_get_config(win).relative == ""
+                        and vim.bo[vim.api.nvim_win_get_buf(win)].filetype ~= "neo-tree"
+                end
+                local previous = vim.fn.win_getid(vim.fn.winnr("#"))
+                if usable(previous) then
+                    return previous
+                end
+                for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+                    if usable(win) then
+                        return win
+                    end
+                end
+                return 0
+            end
+
             -- <CR> opens the file in place of the current buffer tab (see
             -- lua/open_in_place.lua); <C-t> opens it as a new tab instead.
             -- Entries selected with <Tab> each open as their own tab
@@ -30,6 +56,10 @@ return {
                     end)
                 end
                 actions.close(prompt_bufnr)
+                local win = selection_window()
+                if win ~= 0 then
+                    vim.api.nvim_set_current_win(win)
+                end
                 for _, entry in ipairs(multi) do
                     local path = entry.path or entry.filename
                     if entry.bufnr and not path then
@@ -80,6 +110,7 @@ return {
 
             require'telescope'.setup{
                 defaults = {
+                    get_selection_window = selection_window,
                     -- Stop at the first/last result instead of wrapping around
                     scroll_strategy = "limit",
                     -- <C-d>/<C-u> move the selection a full page (default: scroll preview)

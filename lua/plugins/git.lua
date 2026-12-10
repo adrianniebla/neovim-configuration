@@ -142,7 +142,7 @@ return {
 			hooks = {
 				-- <CR> on a commit: the current files against it (like `git diff <commit>`)
 				on_select_commit = function(commit)
-					vim.cmd({ cmd = "DiffviewOpen", args = { commit.hash } })
+					require("git_diff").open({ commit.hash })
 				end,
 				-- <CR> on a visual selection: the changes made from the oldest
 				-- selected commit (from) through the newest one (to)
@@ -152,7 +152,7 @@ return {
 						-- the repository's first commit has no parent: start from an empty tree
 						before = vim.fn.system({ "git", "hash-object", "-t", "tree", "/dev/null" }):gsub("%s+$", "")
 					end
-					vim.cmd({ cmd = "DiffviewOpen", args = { before .. ".." .. to.hash } })
+					require("git_diff").open({ before .. ".." .. to.hash })
 				end,
 			},
 		},
@@ -160,18 +160,24 @@ return {
 			require("gitgraph").setup(opts)
 
 			-- keys.diff_commit_only on a commit: only the changes made in that commit
-			-- (like `git show <commit>`). The graph buffer gets this filetype on every draw.
+			-- (like `git show <commit>`); q and <Esc> close the graph's popup
+			-- (lua/git_diff.lua). The graph buffer gets this filetype on every draw.
 			local keys = require("custom_keys")
 			vim.api.nvim_create_autocmd("FileType", {
 				pattern = "gitgraph",
 				callback = function(args)
+					for _, key in ipairs({ "q", "<Esc>" }) do
+						vim.keymap.set("n", key, function()
+							require("git_diff").close_graph()
+						end, { buffer = args.buf, desc = "Close the commit graph" })
+					end
 					vim.keymap.set("n", keys.diff_commit_only, function()
 						local row = vim.api.nvim_win_get_cursor(0)[1]
 						-- the same lookup the plugin's own <CR> uses
 						local commit =
 							require("gitgraph.utils").get_commit_from_row(require("gitgraph.draw").graph, row)
 						if commit then
-							vim.cmd({ cmd = "DiffviewOpen", args = { commit.hash .. "^!" } })
+							require("git_diff").open({ commit.hash .. "^!" })
 						end
 					end, { buffer = args.buf, desc = "Show only the changes made in this commit" })
 				end,

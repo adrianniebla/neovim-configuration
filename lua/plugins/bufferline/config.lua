@@ -32,6 +32,15 @@ return function()
 				icon = "▎", -- this should be omitted if indicator style is not 'icon'
 				style = "icon",
 			},
+			-- The close button and right-click close a tab like keys.close_tab:
+			-- its window shows the next tab (the default, `bdelete!`, closes the
+			-- window, and also throws away unsaved changes)
+			close_command = function(buf)
+				require("close_tab").close(buf)
+			end,
+			right_mouse_command = function(buf)
+				require("close_tab").close(buf)
+			end,
 			diagnostics = "nvim_lsp",
 			diagnostics_update_in_insert = false,
 			offsets = {

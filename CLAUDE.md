@@ -28,6 +28,8 @@ Keep it terse: install and configure steps only, no feature tour. The plugin lis
   larger plugin setups live in `lua/plugins/<plugin>/config.lua`.
 - `lua/languages/`: per-language plugin specs (e.g. Rust).
 - `lua/open_in_place.lua`: helper used by Telescope/Neo-tree so opening a file replaces the current tab.
+- `lua/close_tab.lua`: closes a buffer tab while keeping the window layout (close key and bufferline's close button).
+- `lua/git_diff.lua`: opens Diffview (replacing one already open) and the commit-graph popup for the diff keys.
 - `misc/recommended/`: optional specs the user can copy into `lua/my_plugins/`; not loaded.
 - `bin/update-nvim`: bash script that installs/updates Neovim into `~/.local/opt`, linked as `~/.local/bin/nvim`.
   It must run on both Linux and macOS: stick to bash 3.2 and to flags GNU and BSD tools share
