@@ -18,7 +18,15 @@ return {
             -- else the first other one). Opened in the explorer's window, the
             -- file would only be moved over by Neo-tree afterwards, too late
             -- for open_in_place to close the tab it replaced.
+            --
+            -- When it was started inside a diff (Diffview's file panel or diff
+            -- windows), close the diff first: the file then opens where you were
+            -- working before the diff, instead of inside the diff's layout.
             local function selection_window()
+                local diffview = package.loaded["diffview.lib"]
+                if diffview and diffview.get_current_view() then
+                    vim.cmd("DiffviewClose")
+                end
                 if vim.bo.filetype ~= "neo-tree" then
                     return 0
                 end
