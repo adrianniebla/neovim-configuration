@@ -12,6 +12,15 @@ function M.close_graph()
 	graph_win = nil
 end
 
+-- If the cursor is in a diff, close it: back to the window you were working
+-- in before. Doesn't load Diffview if it isn't loaded yet.
+function M.leave()
+	local lib = package.loaded["diffview.lib"]
+	if lib and lib.get_current_view() then
+		vim.cmd("DiffviewClose")
+	end
+end
+
 -- Open Diffview with the given arguments (a commit, branch or range; none
 -- compares the current files with the last commit). Opened from inside a
 -- diff, it replaces that diff instead of stacking another tab page on top.

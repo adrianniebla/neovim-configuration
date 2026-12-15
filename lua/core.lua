@@ -52,22 +52,43 @@ local function set_keymap()
 	-- Switch to the last used tab (the alternate buffer, like <C-^>). If that tab
 	-- was closed, <C-^> would reopen it: go to the tab next to the current one
 	-- instead (the one to its right, else to its left). With one tab, do nothing.
+	-- Pressed in a diff, it leaves the diff first; pressed in a side panel (the
+	-- file explorer, ...), it switches tabs in the file window, not the panel.
 	map("n", keys.last_tab, function()
-		local last = vim.fn.bufnr("#")
-		if last > 0 and vim.bo[last].buflisted then
-			vim.cmd("buffer " .. last)
+		require("git_diff").leave()
+		local open_in_place = require("open_in_place")
+		local win = open_in_place.file_window()
+		if not win then
+			-- Only side panels are left (e.g. the file explorer after :q in the
+			-- last file): show the most recently used tab in a new file window
+			local recent = vim.fn.getbufinfo({ buflisted = 1 })
+			table.sort(recent, function(a, b)
+				return a.lastused > b.lastused
+			end)
+			if recent[1] then
+				vim.api.nvim_set_current_win(open_in_place.new_file_window())
+				vim.cmd("buffer " .. recent[1].bufnr)
+			end
 			return
 		end
-		local current = vim.api.nvim_get_current_buf()
-		local tabs = require("bufferline").get_elements().elements
-		for i, tab in ipairs(tabs) do
-			if tab.id == current then
-				local neighbor = tabs[i + 1] or tabs[i - 1]
-				if neighbor then
-					vim.cmd("buffer " .. neighbor.id)
-				end
-				return
+		-- the tab to switch to, as seen from the file window (# is per window)
+		local target = vim.api.nvim_win_call(win, function()
+			local last = vim.fn.bufnr("#")
+			if last > 0 and vim.bo[last].buflisted then
+				return last
 			end
+			local current = vim.api.nvim_get_current_buf()
+			local tabs = require("bufferline").get_elements().elements
+			for i, tab in ipairs(tabs) do
+				if tab.id == current then
+					local neighbor = tabs[i + 1] or tabs[i - 1]
+					return neighbor and neighbor.id
+				end
+			end
+		end)
+		if target then
+			vim.api.nvim_set_current_win(win)
+			vim.cmd("buffer " .. target)
 		end
 	end, option)
 
