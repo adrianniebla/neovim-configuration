@@ -32,6 +32,32 @@ function M.close_replaced(before)
 	end
 end
 
+-- The window to show a file in: the current one, unless the cursor is in a
+-- side panel or popup (the file explorer, the outline, a terminal, ...: any
+-- window whose buffer isn't a tab). Then it's the window used last, else the
+-- first one showing a tab (or the start screen). nil if there is none.
+function M.file_window()
+	local current = vim.api.nvim_get_current_win()
+	if vim.bo.buflisted then
+		return current
+	end
+	local function usable(win)
+		local buf = vim.api.nvim_win_get_buf(win)
+		return vim.api.nvim_win_get_config(win).relative == ""
+			and (vim.bo[buf].buflisted or vim.bo[buf].filetype == "alpha")
+	end
+	local previous = vim.fn.win_getid(vim.fn.winnr("#"))
+	if previous ~= 0 and previous ~= current and usable(previous) then
+		return previous
+	end
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		if usable(win) then
+			return win
+		end
+	end
+	return nil
+end
+
 -- Run `open` (a function that opens a file) and close what it replaced
 function M.run(open)
 	local before = M.snapshot()
