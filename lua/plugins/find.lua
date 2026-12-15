@@ -15,16 +15,19 @@ return {
 
             -- When the search was started from a side panel such as the file
             -- explorer, open the file in the window next to it instead (see
-            -- open_in_place.file_window). Opened in the explorer's window, the
-            -- file would only be moved over by Neo-tree afterwards, too late
-            -- for open_in_place to close the tab it replaced.
+            -- open_in_place.file_window), or in a new one if the panel is the
+            -- only window left. Opened in the explorer's window, the file would
+            -- be moved over by Neo-tree afterwards, too late for open_in_place
+            -- to close the tab it replaced, and with the explorer alone it
+            -- would take the explorer's place.
             --
             -- When it was started inside a diff (Diffview's file panel or diff
             -- windows), close the diff first: the file then opens where you were
             -- working before the diff, instead of inside the diff's layout.
             local function selection_window()
                 require("git_diff").leave()
-                return require("open_in_place").file_window() or 0
+                local open_in_place = require("open_in_place")
+                return open_in_place.file_window() or open_in_place.new_file_window()
             end
 
             -- <CR> opens the file in place of the current buffer tab (see

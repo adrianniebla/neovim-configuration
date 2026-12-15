@@ -56,8 +56,19 @@ local function set_keymap()
 	-- file explorer, ...), it switches tabs in the file window, not the panel.
 	map("n", keys.last_tab, function()
 		require("git_diff").leave()
-		local win = require("open_in_place").file_window()
+		local open_in_place = require("open_in_place")
+		local win = open_in_place.file_window()
 		if not win then
+			-- Only side panels are left (e.g. the file explorer after :q in the
+			-- last file): show the most recently used tab in a new file window
+			local recent = vim.fn.getbufinfo({ buflisted = 1 })
+			table.sort(recent, function(a, b)
+				return a.lastused > b.lastused
+			end)
+			if recent[1] then
+				vim.api.nvim_set_current_win(open_in_place.new_file_window())
+				vim.cmd("buffer " .. recent[1].bufnr)
+			end
 			return
 		end
 		-- the tab to switch to, as seen from the file window (# is per window)
